@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#667eea">
+    <title>Control de Accesos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+            font-family: inherit;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .status-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 16px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .status-card h3 {
+            font-size: 18px;
+            margin-bottom: 12px;
+        }
+
+        .time-display {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .message {
+            padding: 14px;
+            border-radius: 12px;
+            margin-top: 16px;
+            display: none;
+            font-size: 14px;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+
+        .message.warning {
+            background: #fff3cd;
+            color: #856404;
+            display: block;
+        }
+
+        .info-text {
+            background: #e7f3ff;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            color: #004085;
+            margin-top: 16px;
+            text-align: center;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .button-group .btn {
+            flex: 1;
+        }
+
+        @media (max-width: 480px) {
+            .card {
+                padding: 20px;
+            }
+            
+            .time-display {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>📱 Control de Accesos</h1>
+            <div class="subtitle">Registro de jornada laboral</div>
+            
+            <div class="form-group">
+                <label>📄 DNI</label>
+                <input type="text" id="dni" placeholder="Ingrese su DNI" autocomplete="off">
+            </div>
+            
+            <button class="btn btn-primary" onclick="buscarTrabajador()">🔍 Buscar</button>
+            
+            <div id="trabajadorInfo" style="display: none;">
+                <div class="status-card" id="statusCard">
+                    <h3>📊 Estado del día</h3>
+                    <div id="estadoContenido">Cargando...</div>
+                </div>
+                
+                <div class="button-group">
+                    <button class="btn btn-success" onclick="registrarEntrada()">✅ Registrar Entrada</button>
+                    <button class="btn btn-danger" onclick="registrarSalida()">❌ Registrar Salida</button>
+                </div>
+            </div>
+            
+            <div id="message" class="message"></div>
+            <div class="info-text">
+                ⏰ Horario laboral: hasta las 18:00<br>
+                📌 Recuerde registrar entrada y salida
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CAMBIA ESTA URL POR LA QUE OBTUVISTE DE GOOGLE APPS SCRIPT
+        const API_URL = 'https://script.google.com/macros/s/TU_ID_AQUI/exec';
+        
+        // Lista de trabajadores (puedes agregar más)
+        const trabajadores = [
+            { dni: "12345678", nombre: "Juan", apellido: "Pérez", empresa: "Empresa A" },
+            { dni: "87654321", nombre: "María", apellido: "García", empresa: "Empresa B" },
+            { dni: "11111111", nombre: "Carlos", apellido: "López", empresa: "Empresa A" },
+            { dni: "22222222", nombre: "Ana", apellido: "Martínez", empresa: "Empresa C" }
+        ];
+        
+        let trabajadorActual = null;
+        let estadoActual = null;
+        
+        function mostrarMensaje(texto, tipo) {
+            const msgDiv = document.getElementById('message');
+            msgDiv.textContent = texto;
+            msgDiv.className = `message ${tipo}`;
+            setTimeout(() => {
+                msgDiv.style.display = 'none';
+            }, 3000);
+        }
+        
+        async function buscarTrabajador() {
+            const dni = document.getElementById('dni').value.trim();
+            
+            if (!dni) {
+                mostrarMensaje('Por favor, ingrese su DNI', 'error');
+                return;
+            }
+            
+            trabajadorActual = trabajadores.find(t => t.dni === dni);
+            
+            if (!trabajadorActual) {
+                mostrarMensaje('DNI no registrado. Contacte al administrador.', 'error');
+                document.getElementById('trabajadorInfo').style.display = 'none';
+                return;
+            }
+            
+            // Obtener estado actual desde Google Sheets
+            try {
+                const response = await fetch(`${API_URL}?dni=${dni}`);
+                const data = await response.json();
+                estadoActual = data;
+                
+                actualizarEstado();
+                document.getElementById('trabajadorInfo').style.display = 'block';
+                document.getElementById('message').style.display = 'none';
+            } catch (error) {
+                mostrarMensaje('Error al conectar con el servidor', 'error');
+            }
+        }
+        
+        function actualizarEstado() {
+            const estadoDiv = document.getElementById('estadoContenido');
+            const ahora = new Date();
+            const horaActual = ahora.getHours();
+            
+            if (!estadoActual.tieneEntrada) {
+                estadoDiv.innerHTML = `
+                    <div>📅 Fecha: ${new Date().toISOString().split('T')[0]}</div>
+                    <div>⏰ Estado: Sin registrar</div>
+                    <div>🟢 Pulse "Registrar Entrada" para comenzar</div>
+                `;
+            } else if (estadoActual.tieneEntrada && !estadoActual.tieneSalida) {
+                let warning = '';
+                if (horaActual >= 18) {
+                    warning = '<div style="color: #ffd700;">⚠️ ¡Ya pasaron las 18:00! Registre salida</div>';
+                }
+                estadoDiv.innerHTML = `
+                    <div>📅 Fecha: ${new Date().toISOString().split('T')[0]}</div>
+                    <div>⏰ Hora Entrada: ${estadoActual.horaEntrada}</div>
+                    <div>🟢 Estado: Dentro del lugar</div>
+                    ${warning}
+                `;
+            } else {
+                estadoDiv.innerHTML = `
+                    <div>📅 Fecha: ${new Date().toISOString().split('T')[0]}</div>
+                    <div>⏰ Hora Entrada: ${estadoActual.horaEntrada}</div>
+                    <div>⏰ Hora Salida: ${estadoActual.horaSalida}</div>
+                    <div>🔴 Estado: Jornada finalizada</div>
+                `;
+            }
+        }
+        
+        async function registrarEntrada() {
+            if (!trabajadorActual) {
+                mostrarMensaje('Primero busque su DNI', 'error');
+                return;
+            }
+            
+            const ahora = new Date();
+            const horaActual = ahora.getHours();
+            const minutos = ahora.getMinutes();
+            const horaFormateada = `${horaActual.toString().padStart(2,'0')}:${minutos.toString().padStart(2,'0')}`;
+            
+            if (horaActual >= 18) {
+                mostrarMensaje('❌ No puede registrar entrada después de las 18:00', 'error');
+                return;
+            }
+            
+            if (estadoActual && estadoActual.tieneEntrada) {
+                mostrarMensaje('Ya registró su entrada hoy', 'warning');
+                return;
+            }
+            
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        tipo: 'entrada',
+                        dni: trabajadorActual.dni,
+                        nombre: trabajadorActual.nombre,
+                        apellido: trabajadorActual.apellido,
+                        empresa: trabajadorActual.empresa,
+                        hora: horaFormateada
+                    })
+                });
+                
+                mostrarMensaje(`✅ Entrada registrada a las ${horaFormateada}`, 'success');
+                setTimeout(() => buscarTrabajador(), 1000);
+            } catch (error) {
+                mostrarMensaje('Error al registrar entrada', 'error');
+            }
+        }
+        
+        async function registrarSalida() {
+            if (!trabajadorActual) {
+                mostrarMensaje('Primero busque su DNI', 'error');
+                return;
+            }
+            
+            if (!estadoActual || !estadoActual.tieneEntrada) {
+                mostrarMensaje('Primero debe registrar su entrada', 'error');
+                return;
+            }
+            
+            if (estadoActual.tieneSalida) {
+                mostrarMensaje('Ya registró su salida hoy', 'warning');
+                return;
+            }
+            
+            const ahora = new Date();
+            const minutos = ahora.getMinutes();
+            const horaFormateada = `${ahora.getHours().toString().padStart(2,'0')}:${minutos.toString().padStart(2,'0')}`;
+            
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        tipo: 'salida',
+                        dni: trabajadorActual.dni,
+                        hora: horaFormateada
+                    })
+                });
+                
+                mostrarMensaje(`✅ Salida registrada a las ${horaFormateada}`, 'success');
+                setTimeout(() => buscarTrabajador(), 1000);
+            } catch (error) {
+                mostrarMensaje('Error al registrar salida', 'error');
+            }
+        }
+        
+        // Permitir buscar con tecla Enter
+        document.getElementById('dni').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                buscarTrabajador();
+            }
+        });
+    </script>
+</body>
+</html>
